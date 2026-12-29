@@ -16,6 +16,7 @@ This skill enforces a **6-step hybrid agentic protocol** for matching industrial
 3. **Zero C-level padding.** If no executor genuinely fits the task, return `matches: []` ("Подтверждённых исполнителей не найдено") and record the missing capability in `gap_note` (sheet "Дефицит компетенций").
 4. **100% verbatim citation binding.** Every kept match MUST cite 1 to 3 exact `source_ref` IDs from the executor's dossier. `scripts/verify_and_export.py` hard-rejects any hallucinated `source_ref` or PII leak.
 5. **152-FZ / Privacy barrier before LLM reasoning.** Run `scripts/prepare_dossiers.py` BEFORE passing any executor or task data to an LLM. Contacts, phones, emails, INN, financials, and supervisor personal names are stripped programmatically.
+6. **NO Python/template shortcuts on Steps 2, 3, or 5.** It is STRICTLY FORBIDDEN to generate `profiles_chunk_*.json`, `tasks_decomposed.json`, or `judged_chunk_*.json` via a deterministic Python rule script, numeric threshold, or templated `why_match` f-strings (e.g., `"Профиль подтверждает релевантный производственный/инжиниринговый передел: ..."`). Every shortlisted pair MUST be reviewed by actual LLM reasoning in batches (use parallel subagents for large registries). `scripts/verify_and_export.py --strict` enforces an automatic **anti-template guard** and fails if >30% of `why_match` values share the same boilerplate prefix.
 
 ## 6-Step Execution Workflow
 

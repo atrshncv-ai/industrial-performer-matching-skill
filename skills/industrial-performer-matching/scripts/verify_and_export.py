@@ -164,6 +164,23 @@ def main() -> None:
                 "gap_note": entry.get("gap_note") or "Нет подтверждённого производственного исполнителя в базе",
             })
 
+    # Anti-template guard (Step 5 must be real LLM engineering judgment, not a Python f-string loop)
+    all_pairs = verified_comp + verified_uni
+    if len(all_pairs) >= 10:
+        prefix_counts = Counter(
+            " ".join(str(p.get("why_match") or "").strip().lower().split()[:5])
+            for p in all_pairs
+            if str(p.get("why_match") or "").strip()
+        )
+        if prefix_counts:
+            top_prefix, top_cnt = prefix_counts.most_common(1)[0]
+            share = top_cnt / len(all_pairs)
+            if share > 0.30:
+                qa_errors.append(
+                    f"TEMPLATED_WHY_MATCH: {top_cnt}/{len(all_pairs)} ({share:.0%}) pairs share identical 5-word prefix "
+                    f"'{top_prefix}' — Step 5 must use LLM pairwise engineering judgment, not a template script."
+                )
+
     wb = openpyxl.Workbook()
     ws1 = wb.active
     ws1.title = "Сводный список"
@@ -248,6 +265,8 @@ def main() -> None:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     wb.save(args.output)
+    for err in qa_errors[:10]:
+        print(f"QA_ERROR: {err}", file=sys.stderr)
     print(f"QA_ERRORS={len(qa_errors)} QA_DOWNGRADES={len(qa_downgrades)} PAIRS={len(verified_comp)+len(verified_uni)} OUTPUT={args.output}")
     if args.strict and qa_errors:
         sys.exit(1)
